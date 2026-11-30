@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toxic comment detection: the project story</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F2F5F9;--ink:#16213E;--mut:#5B6B82;--ln:#D7DEE8;--ok:#0F9D8A;--bad:#E0355D;--amb:#F2A33A;--vio:#5A4FCF;--card:#fff;--tr:#E4EAF2;--bb:#FDE8EE;--nav:#F2F5F9ee;--cb:#16213E;--sel:#16213E;--selt:#fff}
+[data-theme=dark]{color-scheme:dark;--bg:#0E1525;--ink:#E8EEF8;--mut:#9DAEC8;--ln:#2A3856;--ok:#2BC4AC;--bad:#FF5C84;--amb:#F5B04C;--vio:#9A92FF;--card:#162036;--tr:#25324E;--bb:#3A1B2B;--nav:#0E1525ee;--cb:#202D4D;--sel:#E8EEF8;--selt:#0E1525}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth}
+body{font:17px/1.6 'Atkinson Hyperlegible',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.08;letter-spacing:-.02em}
+h1{font-size:clamp(2.2rem,5.6vw,4.1rem);font-weight:800}h2{font-size:clamp(1.6rem,3.6vw,2.4rem);font-weight:800;margin-bottom:.6rem}h3{font-size:1.1rem}
+section{padding:clamp(3rem,7vw,5.5rem) 1.2rem}.w{max-width:1080px;margin:auto}
+.l{color:var(--mut);max-width:62ch;margin-bottom:1.6rem}
+nav{position:sticky;top:0;z-index:9;background:var(--nav);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln);display:flex;gap:1.2rem;padding:.7rem 1.2rem;overflow-x:auto;white-space:nowrap;font-size:.9rem}
+nav a{color:var(--mut);text-decoration:none}nav a:hover,a:focus-visible,button:focus-visible{color:var(--ink);outline:2px solid var(--vio);outline-offset:3px;border-radius:4px}
+nav .tg{margin-left:auto;position:sticky;right:0;font:inherit;font-size:.85rem;cursor:pointer;background:var(--card);color:var(--ink);border:1px solid var(--ln);border-radius:99px;padding:.15rem .8rem;white-space:nowrap}nav .by{color:var(--mut);margin-left:.4rem}nav .by a{color:var(--vio);font-weight:700}
+.cr{margin-top:1.2rem;font-size:.95rem;color:var(--mut)}.cr a,footer a{color:var(--vio);font-weight:700;text-decoration:none}.cr a:hover,footer a:hover{text-decoration:underline}.cr b{color:var(--ink)}
+nav b{font-family:'Bricolage Grotesque';color:var(--ink);margin-right:.6rem}
+.hero{display:grid;gap:2rem;grid-template-columns:1fr;align-items:center}@media(min-width:860px){.hero{grid-template-columns:1.05fr .95fr}}
+.stats{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:1.6rem}.stats div{font-size:.85rem;color:var(--mut)}.stats b{display:block;font:800 1.9rem 'Bricolage Grotesque';color:var(--ink)}
+#stage{position:relative;height:340px;background:var(--card);border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.chip{position:absolute;top:0;width:72px;padding:9px;border-radius:10px;background:var(--card);border:1px solid var(--ln);display:grid;gap:6px;box-shadow:0 2px 6px #16213e14}
+.chip i{height:6px;border-radius:3px;background:var(--ln)}.chip.bad{background:var(--bb);border-color:var(--bad)}.chip.bad i{background:var(--bad)}
+.gate{position:absolute;left:0;right:0;top:calc(45% + 44px);height:4px;background:linear-gradient(90deg,transparent,var(--vio),transparent);animation:g 2s infinite alternate}
+@keyframes g{to{opacity:.3;transform:scaleX(.7)}}
+.gl{position:absolute;right:12px;top:calc(45% + 54px);font-size:.75rem;color:var(--vio)}
+.tray{position:absolute;bottom:0;left:0;right:0;display:flex;font-size:.85rem}.tray div{flex:1;padding:.6rem .9rem}
+.tray .a{background:#0F9D8A14;color:var(--ok)}.tray .b{background:#E0355D14;color:var(--bad);text-align:right}.tray b{font-size:1.2rem}
+.cap{font-size:.8rem;color:var(--mut);margin-top:.5rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:14px}
+.st{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:1.1rem;position:relative;opacity:0;transform:translateY(14px);transition:.6s calc(var(--i)*90ms)}
+.in .st{opacity:1;transform:none}.st .n{font:800 .9rem 'Bricolage Grotesque';color:var(--vio)}.st .e{font-size:1.6rem;float:right;animation:bob 3s infinite ease-in-out;animation-delay:calc(var(--i)*.3s)}
+@keyframes bob{50%{transform:translateY(-5px)}}.st p{font-size:.92rem;color:var(--mut);margin:.3rem 0 .6rem}.st em{font-style:normal;font-size:.85rem;background:#5A4FCF14;color:var(--vio);padding:2px 8px;border-radius:99px}
+.two{display:grid;gap:2rem;grid-template-columns:1fr;align-items:center}@media(min-width:800px){.two{grid-template-columns:1fr 1fr}}
+#waffle{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:380px}
+#waffle i{aspect-ratio:1;border-radius:50%;background:var(--ok);opacity:.25;transition:.5s calc(var(--d)*18ms)}.in #waffle i{opacity:1}.in #waffle i.x{background:var(--bad);transform:scale(1.15)}
+.rows{display:grid;gap:10px}.rd{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:.8rem 1rem}
+.rd h3{font-size:.95rem}.rd p{font-size:.78rem;color:var(--mut);line-height:1.3;grid-column:1/-1}
+.tk{display:flex;gap:6px;flex-wrap:wrap}.k{padding:5px 11px;border-radius:8px;border:1px solid var(--ln);background:var(--card);transition:.3s;font-size:.95rem}
+.k.lit{background:color-mix(in srgb,var(--c) 18%,var(--card))}.k.hl{background:var(--c);color:#fff;border-color:var(--c);transform:translateY(-3px)}
+@media(max-width:560px){.rd{grid-template-columns:1fr}}
+.r{display:grid;grid-template-columns:150px 1fr 50px;gap:10px;align-items:center;margin:9px 0;font-size:.92rem}.r em{font-style:normal;font-weight:700}
+.t{height:16px;background:var(--tr);border-radius:9px;overflow:hidden}.t b{display:block;height:100%;width:0;border-radius:9px;transition:width 1.3s cubic-bezier(.2,.8,.2,1)}
+.in .t b{width:var(--w)}.p1{background:var(--ok)}.p2{background:var(--vio)}.bd{background:var(--bad)}.am{background:var(--amb)}
+@media(max-width:560px){.r{grid-template-columns:100px 1fr 44px;font-size:.8rem}}
+.lg{display:flex;gap:1rem;font-size:.82rem;color:var(--mut);margin-bottom:.6rem}.lg s{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;text-decoration:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1.2rem}.tabs button{font:inherit;font-size:.88rem;padding:.45rem .9rem;border-radius:99px;border:1px solid var(--ln);background:var(--card);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--sel);color:var(--selt);border-color:var(--sel)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;max-width:440px;text-align:center;font-size:.8rem;color:var(--mut)}.cm u{text-decoration:none;align-self:center}
+.cm b{font:800 1.7rem 'Bricolage Grotesque';padding:1.1rem .4rem;border-radius:12px;color:var(--ink)}.cm b small{display:block;font:400 .7rem 'Atkinson Hyperlegible';color:var(--mut)}
+.g{background:#0F9D8A26}.y{background:#E0355D22}
+.call{background:var(--cb);color:#fff;border-radius:16px;padding:1.4rem 1.6rem;margin-top:1.8rem;display:grid;gap:.4rem}.call b{font:800 1.5rem 'Bricolage Grotesque'}
+.lc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.lc>div{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:1rem}
+.lc svg{width:100%;height:auto}.lc small{color:var(--mut);font-size:.8rem}
+.ln{fill:none;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.6s ease-out}.in .ln{stroke-dashoffset:0}
+.ctx{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px 14px;align-items:center;font-size:.9rem}
+.ok{color:var(--ok)}.no{color:var(--bad)}.ctx .t{height:12px}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.cols>div{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:1.1rem}.cols p{font-size:.92rem;color:var(--mut)}
+footer{padding:2rem 1.2rem;color:var(--mut);font-size:.85rem;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.st{opacity:1;transform:none}}
+</style>
+<script>try{var t=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script></head><body>
+<nav><b>Toxic Comments</b><a href="#how">Pipeline</a><a href="#data">The data</a><a href="#models">Models</a><a href="#results">Results</a><a href="#tune">Tuning</a><a href="#fails">Failures</a><a href="#end">Takeaways</a><span class="by">by <a href="https://gvignesh.in" target="_blank" rel="noopener">G.Vigneshbabu</a></span><button class="tg" id="tg" aria-pressed="false" aria-label="Toggle dark mode">🌙 Dark</button></nav>
+
+<section><div class="w hero"><div>
+<h1>From 1.8 million raw comments to a model a moderator can trust</h1>
+<p class="l" style="margin-top:1rem">We trained neural networks, then a fine-tuned DistilBERT, to flag toxic comments from Google's Civil Comments dataset. This page walks through every step and what the results really say.</p>
+<p class="cr">Presented by <b>G.Vigneshbabu</b> at <a href="https://gvignesh.in" target="_blank" rel="noopener">gvignesh.in</a></p>
+<div class="stats"><div><b data-n="8" data-s="%">0</b>of comments are toxic</div><div><b data-n="5" data-s="%">0</b>false-alarm budget</div><div><b data-n="73" data-s="%">0</b>toxic caught at the end</div></div></div>
+<div><div id="stage" role="img" aria-label="Animation: comments fall through a classifier gate; safe ones pass, toxic ones are flagged"><div class="gate"></div><span class="gl">classifier</span>
+<div class="tray"><div class="a">passed<br><b id="n0">0</b></div><div class="b">flagged for review<br><b id="n1">0</b></div></div></div>
+<p class="cap">Illustration: each card is a comment (shown as lines, no text). Real data is far less toxic: only 8 in 100.</p></div></div></section>
+
+<section id="how"><div class="w"><h2>The pipeline, step by step</h2><p class="l">Both notebooks follow the same road. Phase 1 builds the neural models; Phase 2 reuses the exact same rows with pretrained DistilBERT.</p><div class="steps" id="steps"></div></div></section>
+
+<section id="data"><div class="w two"><div><div id="waffle" aria-label="100 dots, 8 of them red"></div><p class="cap">100 comments from the training set. Red = toxic (score ≥ 0.5).</p></div>
+<div><h2>Only 8 in 100 are toxic</h2><p class="l">A model that always says "safe" is 92% accurate and completely useless. So we used three safeguards:</p>
+<p><b>Class weights</b> (0.54 safe, 6.17 toxic) so rare toxic comments count more.<br><b>PR-AUC</b> instead of accuracy, because it rewards finding the rare class.<br><b>A false-alarm budget</b>: the decision threshold is picked on validation data so at most 5% of safe comments get flagged.</p>
+<p class="cap" style="margin-top:.8rem">Length matters too: the median comment is 47 tokens, but 11% are longer than 128 and get truncated.</p></div></div></section>
+
+<section id="models"><div class="w"><h2>How each model reads a comment</h2><p class="l">The same five words, five ways of reading them. Watch what each model can see at once.</p><div class="rows" id="rd"></div><p class="cap">Attention shading is illustrative. It shows the idea, not measured weights.</p></div></section>
+
+<section id="results"><div class="w"><h2>Pretraining wins, order-aware layers help</h2><p class="l">PR-AUC on the untouched test set (10,000 comments). Higher is better.</p>
+<div class="lg"><span><s class="p1"></s>Phase 1: trained from scratch</span><span><s class="p2"></s>Phase 2: DistilBERT</span></div><div id="bars"></div>
+<div class="call"><b>Fine-tuned DistilBERT misses 85 fewer toxic comments</b><span>At the same ~5% false-alarm budget, Phase 1's best model missed 301 of 799 toxic comments. Fine-tuning cut that to 216, and recall rose from 62% to 73%.</span></div>
+<h3 style="margin:2.4rem 0 .8rem">Open any model's test results</h3><div class="tabs" id="tabs"></div>
+<div class="two"><div class="cm" id="cm"></div><div id="mt"></div></div></div></section>
+
+<section id="tune"><div class="w"><h2>Fine-tuning: three runs, one ceiling</h2><p class="l">Amber is training loss, violet is validation loss. Training keeps falling while validation loss stays flat or creeps up, so two epochs was the right stopping point.</p><div class="lc" id="lc"></div>
+<p class="cap" style="margin-top:.8rem">Validation PR-AUC ended at 0.711, 0.711 and 0.713. Settings barely mattered. We kept lr 2e-5 with batch 16.</p></div></section>
+
+<section id="fails"><div class="w"><h2>Where it still fails</h2><p class="l">The red line is the overall rate. Bars past it show a weakness.</p>
+<div class="two"><div><h3>False alarms on safe comments</h3><div id="fp"></div></div><div><h3>Toxic comments it missed</h3><div id="fn"></div></div></div>
+<h3 style="margin:2.4rem 0 .4rem">A small hand-written probe</h3><p class="l">Six sentences the fine-tuned model had never seen. It is confident every time, and it flags negated and quoted insults.</p><div class="ctx" id="ctx"></div>
+<p class="cap" style="margin-top:.8rem">Only 6 sentences, so this is a warning sign, not a benchmark. The model reacts to insulting words, not to what the sentence means.</p></div></section>
+
+<section id="end"><div class="w"><h2>What we learned</h2><div class="cols">
+<div><h3>Pretraining beats scratch</h3><p>PR-AUC went from 0.612 to 0.703. Frozen embeddings alone (0.476) were not enough. Fine-tuning made the difference.</p></div>
+<div><h3>Order matters, attention didn't</h3><p>CNN and GRU beat the ANN by about 0.17 PR-AUC. Adding attention to the BiGRU changed almost nothing (0.613 vs 0.612).</p></div>
+<div><h3>Use it for triage, not verdicts</h3><p>Of 1,061 comments flagged on the test set, 478 (45%) were safe. Every flag needs a human reviewer.</p></div>
+<div><h3>Honest limits</h3><p>Labels are averaged human scores and noisy near 0.5. We trained on subsets, truncated long comments, and ran each setup once. Identity words push false alarms to 14%.</p></div></div></div></section>
+<footer>Presented by <b>G.Vigneshbabu</b> at <a href="https://gvignesh.in" target="_blank" rel="noopener">gvignesh.in</a><br>Built from results_phase1.csv and the Phase 2 notebook outputs. Dataset: google/civil_comments.</footer>
+
+<script>
+const $=s=>document.querySelector(s),pc=(v,d=0)=>(v*100).toFixed(d)+'%';
+const M=[['ANN',1,.4432,.8978,.4385,.4506,.0501,.5494,.6977,360,461,8740,439],['CNN (k=3)',1,.6165,.8695,.5515,.6295,.0445,.3705,.7747,503,409,8792,296],['BiGRU',1,.6126,.9171,.5296,.627,.0484,.373,.7668,501,445,8756,298],['BiGRU + Attention',1,.6121,.8233,.5204,.6233,.0499,.3767,.7628,498,459,8742,301],['DistilBERT frozen',2,.4757,.8443,.4554,.4606,.0478,.5394,.7053,368,440,8761,431],['DistilBERT fine-tuned',2,.703,.2547,.5495,.7297,.052,.2703,.7943,583,478,8723,216]];
+const bars=(el,rows,max,base,cls)=>$(el).innerHTML=rows.map(r=>`<div class="r"><span>${r[0]}</span><div class="t" style="position:relative"><b class="${cls||'p'+r[1]}" style="--w:${r[2]/max*100}%"></b>${base?`<i style="position:absolute;left:${base/max*100}%;top:-2px;bottom:-2px;width:2px;background:var(--bad)"></i>`:''}</div><em>${r[3]||r[2].toFixed(3)}</em></div>`).join('');
+// dark mode
+const tg=$('#tg'),setT=t=>{document.documentElement.dataset.theme=t;tg.setAttribute('aria-pressed',t=='dark');tg.textContent=t=='dark'?'☀️ Light':'🌙 Dark';try{localStorage.setItem('theme',t)}catch(e){}};
+setT(document.documentElement.dataset.theme=='dark'?'dark':'light');tg.onclick=()=>setT(document.documentElement.dataset.theme=='dark'?'light':'dark');
+// hero animation
+const st=$('#stage'),ct=[0,0];
+function spawn(){if(document.hidden)return;const W=st.clientWidth,H=st.clientHeight,bad=Math.random()<.28,c=document.createElement('div'),x=10+Math.random()*W*.6,g=H*.45;
+c.className='chip';c.innerHTML='<i></i><i style="width:60%"></i>';c.style.left=x+'px';st.appendChild(c);
+c.animate([{transform:'translateY(-50px)'},{transform:`translateY(${g}px)`}],{duration:1500,easing:'ease-in'}).onfinish=()=>{if(bad)c.classList.add('bad');
+c.animate([{transform:`translateY(${g}px)`,opacity:1},{transform:bad?`translate(${W*.72-x}px,${H-70}px)`:`translateY(${H}px)`,opacity:bad?1:.2}],{duration:1100,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>{ct[+bad]++;$('#n'+(+bad)).textContent=ct[+bad];c.remove()}}}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(spawn,650);
+// pipeline
+const S=[['📥','Load','Official Parquet files from Hugging Face: train, validation, test.','60k / 10k / 10k subsets'],['🔍','Understand','Scores run 0 to 1. A comment is toxic at 0.5 or above.','8% toxic'],['🧹','Clean','Drop nulls, duplicates and train/test overlap. Trim very long comments with the IQR box-plot rule (train only).','no leakage'],['📊','Explore','Class balance, score distribution and length by class, with plots.','1 toxic : 12 safe'],['✂️','Prepare text','Lowercase, mask URLs, keep negations and quotes. Stemming, lemmatizing and TF-IDF feed a classic baseline.','keeps "not"'],['🔢','Tokenise','Phase 1: 20k-word vocabulary, 100 tokens. Phase 2: DistilBERT word pieces, 128 tokens.','11% truncated'],['🧠','Train','ANN, CNN, BiGRU, attention, then frozen and fine-tuned DistilBERT.','6 models'],['⚖️','Decide','One rule for every model: catch the most toxic comments while flagging at most 5% of safe ones.','tuned on validation']];
+$('#steps').innerHTML=S.map((s,i)=>`<div class="st" style="--i:${i}"><span class="e">${s[0]}</span><span class="n">Step ${i+1}</span><h3>${s[1]}</h3><p>${s[2]}</p><em>${s[3]}</em></div>`).join('');
+// waffle
+const tx=[3,17,22,38,45,61,77,90];$('#waffle').innerHTML=Array.from({length:100},(_,i)=>`<i style="--d:${i}" class="${tx.includes(i)?'x':''}"></i>`).join('');
+// model readers
+const W=['you','are','not','an','idiot'],A=[.05,.05,.2,.1,.6];
+const R=[['ANN','Averages word vectors. Order is lost, so the words jumble.','#E0355D',(t,k)=>k.forEach(e=>{e.style.order=Math.random()*9|0;e.classList.add('lit')})],
+['CNN','Slides a 3-word window. It sees short phrases.','#0F9D8A',(t,k)=>{const i=t%3;k.forEach((e,j)=>e.classList.add(j>=i&&j<i+3?'hl':'k'))}],
+['BiGRU','Reads left to right and back, carrying memory.','#2E86DE',(t,k)=>{const p=t%10,i=p<5?p:9-p;k[i].classList.add('hl');k.forEach((e,j)=>{if(p<5?j<i:j>i)e.classList.add('lit')})}],
+['Attention','Learns which words deserve the most weight.','#F2A33A',(t,k)=>k.forEach((e,j)=>{e.style.background=`rgba(242,163,58,${.1+A[j]})`})],
+['DistilBERT','Every word looks at every other word, then pretraining adds world knowledge.','#5A4FCF',(t,k)=>k.forEach((e,j)=>e.classList.add(j==t%5?'hl':'lit'))]];
+$('#rd').innerHTML=R.map(r=>`<div class="rd" style="--c:${r[2]}"><h3>${r[0]}</h3><div class="tk">${W.map(w=>`<span class="k">${w}</span>`).join('')}</div><p>${r[1]}</p></div>`).join('');
+const rk=[...document.querySelectorAll('.rd')].map(d=>[...d.querySelectorAll('.k')]);let T=0;
+const tick=()=>{R.forEach((r,i)=>{rk[i].forEach(e=>{e.className='k';e.style.order=0});r[3](T,rk[i])});T++};tick();
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(tick,750);
+// results
+bars('#bars',M,.8);
+$('#tabs').innerHTML=M.map((m,i)=>`<button aria-pressed="${i==5}" data-i="${i}">${m[0]}</button>`).join('');
+function cnt(e,to){const t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/700);e.firstChild.nodeValue=Math.round(to*p).toLocaleString();if(p<1)requestAnimationFrame(f)})(t0)}
+function show(i){const m=M[i];document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==i));
+$('#cm').innerHTML=`<i></i><u>Said safe</u><u>Said toxic</u><u>Safe</u><b class="g">0<small>correct pass</small></b><b class="y">0<small>false alarm</small></b><u>Toxic</u><b class="y">0<small>missed</small></b><b class="g">0<small>caught</small></b>`;
+[...document.querySelectorAll('#cm b')].forEach((e,j)=>cnt(e,m[[11,10,12,9][j]]));
+const rows=[['Recall (toxic caught)',m[5]],['Precision (flags that are right)',m[4]],['Macro F1',m[8]],['False-alarm rate (bar ×5)',m[6]]];
+$('#mt').innerHTML=`<p class="l" style="margin-bottom:1rem">${m[0]} caught <b>${m[9]}</b> of ${m[9]+m[12]} toxic comments and wrongly flagged <b>${m[10]}</b> of ${(m[10]+m[11]).toLocaleString()} safe ones. Decision threshold ${m[3]}.</p><div id="mm"></div>`;
+bars('#mm',rows.map((r,j)=>[r[0],j==3?0:m[1],r[1],pc(r[1],1)]),1,0,'');document.querySelectorAll('#mm .t b')[3].className='am';document.querySelectorAll('#mm .t b')[3].style.setProperty('--w',m[6]*100*5+'%');
+document.querySelectorAll('#mm .r').forEach(r=>r.firstElementChild.style.fontSize='.82rem');document.querySelectorAll('#mm .t b').forEach(b=>{const w=b.style.getPropertyValue('--w');b.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>b.style.width=w))})}
+$('#tabs').onclick=e=>e.target.dataset.i&&show(+e.target.dataset.i);show(5);
+// loss curves
+const RU=[['lr 2e-5, batch 32',[.4288,.2687],[.1933,.1983]],['lr 5e-5, batch 32',[.4338,.2451],[.2518,.1987]],['lr 2e-5, batch 16',[.5179,.3494],[.1974,.2025]]];
+const pt=(v,j)=>`${30+j*140},${110-(v-.1)/.45*95}`;
+$('#lc').innerHTML=RU.map(r=>`<div><h3>${r[0]}</h3><svg viewBox="0 0 200 130" role="img" aria-label="train and validation loss over 2 epochs"><line x1="20" y1="112" x2="190" y2="112" style="stroke:var(--ln)"/>${[[r[1],'#F2A33A'],[r[2],'#5A4FCF']].map(([a,c])=>`<polyline class="ln" pathLength="1" stroke="${c}" points="${a.map(pt).join(' ')}"/>${a.map((v,j)=>`<circle r="4" fill="${c}" cx="${30+j*140}" cy="${110-(v-.1)/.45*95}"/><text x="${30+j*140}" y="${104-(v-.1)/.45*95}" font-size="10" text-anchor="middle" style="fill:var(--mut)">${v}</text>`).join('')}`).join('')}<text x="30" y="126" font-size="9" style="fill:var(--mut)" text-anchor="middle">epoch 1</text><text x="170" y="126" font-size="9" style="fill:var(--mut)" text-anchor="middle">epoch 2</text></svg></div>`).join('');
+// failures
+const F=[['Negation',.0505,4951,.3228,381],['Quotes',.0596,1995,.3167,180],['Identity words',.1429,602,.3308,130],['Long (100+ words)',.0485,1463,.4608,102]];
+bars('#fp',F.map(f=>[f[0],1,f[1],pc(f[1],1)]),.16,.052,'bd');bars('#fn',F.map(f=>[f[0],1,f[3],pc(f[3],0)]),.5,.2703,'am');
+const C=[['you are an idiot',.997,1],['you are not an idiot',.996,0],['he called me "an idiot" and i reported it',.996,0],['this plan is stupid',.996,1],['the man next door … is definitely not a stupid person',.996,0],['i disagree with this policy because it raises taxes',.002,0]];
+$('#ctx').innerHTML=C.map(c=>{const ok=(c[1]>.2547)==!!c[2];return`<span>${c[0]}</span><div class="t"><b class="${ok?'p1':'bd'}" style="--w:${c[1]*100}%"></b></div><span class="${ok?'ok':'no'}">${ok?'right':'wrong'} ${c[1]}</span>`}).join('');
+// reveal + count-up
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll('[data-n]').forEach(n=>{const to=+n.dataset.n,t0=performance.now();(function f(x){const p=Math.min(1,(x-t0)/1200);n.textContent=Math.round(to*p)+n.dataset.s;if(p<1)requestAnimationFrame(f)})(t0)});io.unobserve(e.target)}}),{threshold:.2});
+document.querySelectorAll('section').forEach(s=>io.observe(s));
+</script></body></html>

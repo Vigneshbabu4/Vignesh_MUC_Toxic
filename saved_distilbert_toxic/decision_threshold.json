@@ -1,0 +1,1 @@
+{"threshold": 0.25467798113822937, "rule": "max recall with FPR <= 0.05 on validation", "max_len": 128}
